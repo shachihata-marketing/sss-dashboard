@@ -1,203 +1,137 @@
-'use client'
+'use client';
 
-import React from 'react'
-import { BuilderBlock, HeroBlock, TextBlock, ImageBlock, GalleryBlock, CTABlock, SpacerBlock } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Badge } from '@/components/ui/badge'
-import { ImageUpload, GalleryImageUpload } from '@/components/ui/image-upload'
-import { Trash2, Plus, Upload } from 'lucide-react'
+import React, { useCallback } from 'react';
+import { BuilderBlock, HeroBlock, TextBlock, ImageBlock, GalleryBlock, CTABlock, SpacerBlock } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+
+// Property editors
+import {
+  HeroPropertyEditor,
+  TextPropertyEditor,
+  ImagePropertyEditor,
+  CTAPropertyEditor,
+  SpacerPropertyEditor,
+  GalleryPropertyEditor,
+} from './property-editors';
+
+// Custom hook
+import { useBlockProperties } from '@/hooks/useBlockProperties';
 
 interface PropertyPanelProps {
-  block: BuilderBlock
-  onBlockUpdate: (updatedBlock: BuilderBlock) => void
-  organizationId: string
-  campaignId?: string
-  onClose?: () => void
-}
-
-interface ColorPickerProps {
-  value?: string
-  onChange: (color: string) => void
-  label: string
-}
-
-function ColorPicker({ value, onChange, label }: ColorPickerProps) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <div className="flex items-center space-x-2">
-        <div className="relative">
-          <Input
-            type="color"
-            value={value || '#000000'}
-            onChange={(e) => onChange(e.target.value)}
-            className="w-12 h-8 p-1 border rounded cursor-pointer"
-          />
-        </div>
-        <Input
-          type="text"
-          value={value || ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="#000000"
-          className="flex-1 font-mono text-sm"
-        />
-        {value && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange('')}
-            className="h-8 w-8 p-0"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function HeroPropertyPanel({ 
-  block, 
-  onUpdate, 
-  organizationId, 
-  campaignId 
-}: { 
-  block: HeroBlock; 
-  onUpdate: (block: HeroBlock) => void;
+  block: BuilderBlock;
+  onBlockUpdate: (updatedBlock: BuilderBlock) => void;
   organizationId: string;
   campaignId?: string;
-}) {
-  const updateProp = <K extends keyof HeroBlock['props']>(key: K, value: HeroBlock['props'][K]) => {
-    onUpdate({
-      ...block,
-      props: {
-        ...block.props,
-        [key]: value
-      }
-    })
-  }
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <Label htmlFor="hero-title">Title</Label>
-        <Input
-          id="hero-title"
-          value={block.props.title}
-          onChange={(e) => updateProp('title', e.target.value)}
-          placeholder="Enter hero title"
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="hero-subtitle">Subtitle</Label>
-        <Textarea
-          id="hero-subtitle"
-          value={block.props.subtitle || ''}
-          onChange={(e) => updateProp('subtitle', e.target.value)}
-          placeholder="Enter hero subtitle (optional)"
-          rows={3}
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="hero-alignment">Text Alignment</Label>
-        <Select
-          value={block.props.alignment}
-          onValueChange={(value: 'left' | 'center' | 'right') => updateProp('alignment', value)}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="left">Left</SelectItem>
-            <SelectItem value="center">Center</SelectItem>
-            <SelectItem value="right">Right</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <Separator />
-
-      <ImageUpload
-        label="Background Image"
-        value={block.props.backgroundImage || ''}
-        onChange={(url) => updateProp('backgroundImage', url)}
-        bucket="page-images"
-        organizationId={organizationId}
-        campaignId={campaignId}
-        folder="hero-backgrounds"
-        placeholder="Upload background image or enter URL"
-      />
-
-      <ColorPicker
-        label="Background Color"
-        value={block.props.backgroundColor}
-        onChange={(color) => updateProp('backgroundColor', color)}
-      />
-
-      <ColorPicker
-        label="Text Color"
-        value={block.props.textColor}
-        onChange={(color) => updateProp('textColor', color)}
-      />
-    </div>
-  )
+  onClose?: () => void;
 }
 
-function TextPropertyPanel({ block, onUpdate }: { block: TextBlock; onUpdate: (block: TextBlock) => void }) {
-  const updateProp = <K extends keyof TextBlock['props']>(key: K, value: TextBlock['props'][K]) => {
-    onUpdate({
-      ...block,
-      props: {
-        ...block.props,
-        [key]: value
-      }
-    })
-  }
+export function PropertyPanel({ 
+  block, 
+  onBlockUpdate, 
+  organizationId, 
+  campaignId, 
+  onClose 
+}: PropertyPanelProps) {
+  const { getBlockIcon, getBlockDisplayName, formatBlockId } = useBlockProperties();
+
+  const handleUpdate = useCallback((updatedBlock: BuilderBlock) => {
+    onBlockUpdate(updatedBlock);
+  }, [onBlockUpdate]);
+
+  const renderPropertyEditor = useCallback(() => {
+    const commonProps = {
+      organizationId,
+      campaignId,
+      onUpdate: handleUpdate,
+    };
+
+    switch (block.type) {
+      case 'HERO':
+        return (
+          <HeroPropertyEditor 
+            block={block as HeroBlock} 
+            {...commonProps}
+          />
+        );
+      case 'TEXT':
+        return (
+          <TextPropertyEditor 
+            block={block as TextBlock} 
+            onUpdate={handleUpdate}
+          />
+        );
+      case 'IMAGE':
+        return (
+          <ImagePropertyEditor 
+            block={block as ImageBlock} 
+            {...commonProps}
+          />
+        );
+      case 'CTA':
+        return (
+          <CTAPropertyEditor 
+            block={block as CTABlock} 
+            onUpdate={handleUpdate}
+          />
+        );
+      case 'SPACER':
+        return (
+          <SpacerPropertyEditor 
+            block={block as SpacerBlock} 
+            onUpdate={handleUpdate}
+          />
+        );
+      case 'GALLERY':
+        return (
+          <GalleryPropertyEditor 
+            block={block as GalleryBlock} 
+            {...commonProps}
+          />
+        );
+      default:
+        return (
+          <div className="text-center py-8 text-gray-500">
+            <p>Property editor for {block.type} is not implemented yet.</p>
+          </div>
+        );
+    }
+  }, [block, handleUpdate, organizationId, campaignId]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Label htmlFor="text-content">Content</Label>
-        <Textarea
-          id="text-content"
-          value={block.props.content}
-          onChange={(e) => updateProp('content', e.target.value)}
-          placeholder="Enter your text content"
-          rows={6}
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="text-size">Font Size</Label>
-        <Select
-          value={block.props.fontSize}
-          onValueChange={(value: 'sm' | 'md' | 'lg' | 'xl') => updateProp('fontSize', value)}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="sm">Small</SelectItem>
-            <SelectItem value="md">Medium</SelectItem>
-            <SelectItem value="lg">Large</SelectItem>
-            <SelectItem value="xl">Extra Large</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div>
-        <Label htmlFor="text-align">Text Alignment</Label>
-        <Select
+    <Card className="h-full rounded-none border-0">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <span className="text-lg">{getBlockIcon(block.type)}</span>
+            <CardTitle className="text-lg">
+              {getBlockDisplayName(block.type)}
+            </CardTitle>
+          </div>
+          {onClose && (
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              ✕
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center space-x-2">
+          <Badge variant="outline" className="text-xs">
+            ID: {formatBlockId(block.id)}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <ScrollArea className="h-[calc(100vh-12rem)]">
+          <div className="p-4">
+            {renderPropertyEditor()}
+          </div>
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  );
+}
           value={block.props.textAlign}
           onValueChange={(value: 'left' | 'center' | 'right') => updateProp('textAlign', value)}
         >

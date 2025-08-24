@@ -1,0 +1,30 @@
+// Barrel export for all shadcn/ui components
+// This ensures consistent imports across the application
+
+export { Button, buttonVariants } from "./button"
+export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent, CardAction } from "./card"
+export { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs"
+
+// Additional components that need to be added
+export { Input } from "./input"
+export { Label } from "./label"
+export { Badge } from "./badge"
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption } from "./table"
+export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
+export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./dialog"
+export { Alert, AlertDescription, AlertTitle } from "./alert"
+export { Separator } from "./separator"
+export { Textarea } from "./textarea"
+export { Checkbox } from "./checkbox"
+export { RadioGroup, RadioGroupItem } from "./radio-group"
+export { Switch } from "./switch"
+export { Slider } from "./slider"
+export { Progress } from "./progress"
+export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip"
+export { Popover, PopoverContent, PopoverTrigger } from "./popover"
+export { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuRadioItem, DropdownMenuRadioGroup, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuGroup, DropdownMenuShortcut } from "./dropdown-menu"
+export { Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut, CommandSeparator } from "./command"
+export { Calendar } from "./calendar"
+export { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, useFormField } from "./form"
+export { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "./sheet"
+export { Toast, ToastAction, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport, toast, useToast } from "./toast"

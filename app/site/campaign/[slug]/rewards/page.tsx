@@ -1,22 +1,23 @@
-import React from 'react'
-import { headers } from 'next/headers'
-import { getOrganizationContext } from '@/lib/organization'
-import { createOrgScopedSupabaseClient } from '@/lib/supabase'
-import { RewardsContent } from '@/components/site/RewardsContent'
-import { CampaignEndedPage } from '@/components/site/CampaignEndedPage'
-import { redirect } from 'next/navigation'
+import React from 'react';
+import { headers } from 'next/headers';
+import { getOrganizationContextFromHeaders } from '@/lib/organization';
+import { createOrgScopedSupabaseClient } from '@/lib/supabase';
+import { RewardsContent } from '@/components/site/RewardsContent';
+import { CampaignEndedPage } from '@/components/site/CampaignEndedPage';
+import { redirect } from 'next/navigation';
 
 interface RewardsPageProps {
-  params: { slug: string }
-  searchParams: { anon_id?: string }
+  params: { slug: string };
+  searchParams: { anon_id?: string };
 }
 
 async function getCampaignWithRewards(organizationId: string, slug: string) {
-  const supabase = createOrgScopedSupabaseClient(organizationId)
-  
+  const supabase = createOrgScopedSupabaseClient(organizationId);
+
   const { data: campaign, error } = await supabase
     .from('campaigns')
-    .select(`
+    .select(
+      `
       id,
       title,
       slug,
@@ -51,25 +52,27 @@ async function getCampaignWithRewards(organizationId: string, slug: string) {
           type
         )
       )
-    `)
+    `
+    )
     .eq('slug', slug)
     .eq('organization_id', organizationId)
-    .single()
+    .single();
 
   if (error) {
-    console.error('Error fetching campaign:', error)
-    return null
+    console.error('Error fetching campaign:', error);
+    return null;
   }
 
-  return campaign
+  return campaign;
 }
 
 async function getUserCompletion(campaignId: string, anonId: string) {
-  const supabase = createOrgScopedSupabaseClient()
-  
+  const supabase = createOrgScopedSupabaseClient();
+
   const { data: completion, error } = await supabase
     .from('campaign_completions')
-    .select(`
+    .select(
+      `
       id,
       completed_at,
       completion_data,
@@ -96,89 +99,72 @@ async function getUserCompletion(campaignId: string, anonId: string) {
           type
         )
       )
-    `)
+    `
+    )
     .eq('campaign_id', campaignId)
     .eq('anon_id', anonId)
-    .single()
+    .single();
 
   if (error) {
-    console.error('Error fetching completion:', error)
-    return null
+    console.error('Error fetching completion:', error);
+    return null;
   }
 
-  return completion
+  return completion;
 }
 
 export default async function RewardsPage({ params, searchParams }: RewardsPageProps) {
-  const { slug } = params
-  const { anon_id } = searchParams
-  const orgContext = getOrganizationContext()
+  const { slug } = params;
+  const { anon_id } = searchParams;
+  const orgContext = getOrganizationContextFromHeaders(headers());
 
   if (!orgContext) {
-    redirect('/')
+    redirect('/');
   }
 
   if (!anon_id) {
-    redirect(`/campaign/${slug}`)
+    redirect(`/campaign/${slug}`);
   }
 
-  const campaign = await getCampaignWithRewards(orgContext.id, slug)
+  const campaign = await getCampaignWithRewards(orgContext.id, slug);
 
   if (!campaign) {
-    return (
-      <CampaignEndedPage
-        organization={orgContext}
-        reason="invalid"
-      />
-    )
+    return <CampaignEndedPage organization={orgContext} reason='invalid' />;
   }
 
   // Check campaign status
   if (campaign.status !== 'published') {
-    return (
-      <CampaignEndedPage
-        organization={orgContext}
-        campaign={campaign}
-        reason="invalid"
-      />
-    )
+    return <CampaignEndedPage organization={orgContext} campaign={campaign} reason='invalid' />;
   }
 
-  const completion = await getUserCompletion(campaign.id, anon_id)
+  const completion = await getUserCompletion(campaign.id, anon_id);
 
   if (!completion) {
     // User hasn't completed the campaign yet
-    redirect(`/campaign/${slug}`)
+    redirect(`/campaign/${slug}`);
   }
 
-  return (
-    <RewardsContent
-      campaign={campaign}
-      organization={orgContext}
-      completion={completion}
-      anonId={anon_id}
-    />
-  )
+  return <RewardsContent campaign={campaign} organization={orgContext} completion={completion} anonId={anon_id} />;
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const { slug } = params
-  const orgContext = getOrganizationContext()
+  const { slug } = params;
+  const orgContext = getOrganizationContextFromHeaders(headers());
 
   if (!orgContext) {
     return {
       title: 'Rewards - Campaign Not Found',
-      description: 'The requested campaign could not be found.'
-    }
+      description: 'The requested campaign could not be found.',
+    };
   }
 
-  const campaign = await getCampaignWithRewards(orgContext.id, slug)
+  const campaign = await getCampaignWithRewards(orgContext.id, slug);
 
   if (!campaign) {
     return {
       title: 'Rewards - Campaign Not Found',
-      description: 'The requested campaign could not be found.'
-    }
+      description: 'The requested campaign could not be found.',
+    };
   }
 
   return {
@@ -188,6 +174,6 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       title: `Rewards - ${campaign.title} - ${orgContext.name}`,
       description: `View your rewards for completing the ${campaign.title} campaign.`,
       images: campaign.hero_image_url ? [campaign.hero_image_url] : undefined,
-    }
-  }
+    },
+  };
 }

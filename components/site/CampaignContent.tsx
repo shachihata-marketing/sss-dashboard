@@ -1,9 +1,13 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { BrandedButton, BrandedCard } from '@/components/site/BrandedLayout'
 import { StampCollection } from '@/components/site/StampCollection'
 import { PrivacyConsent } from '@/components/site/PrivacyConsent'
+import { CampaignOverview } from './CampaignOverview'
+import { CampaignCollectionTab } from './CampaignCollectionTab'
+import { CheckpointList } from './CheckpointList'
+import { CampaignRewards } from './CampaignRewards'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAnonymousTracking } from '@/hooks/useAnonymousTracking'
@@ -62,40 +66,54 @@ export function CampaignContent({ campaign, organization, isPreview = false }: C
     }
   }, [trackingReady, anonymousId, campaign.slug, addCampaignParticipation])
 
-  // Parse campaign period
-  let startDate: Date | null = null
-  let endDate: Date | null = null
-  
-  if (campaign.period) {
-    try {
-      const periodMatch = campaign.period.match(/\[([^,]+),([^)]+)\)/)
-      if (periodMatch) {
-        startDate = new Date(periodMatch[1])
-        endDate = new Date(periodMatch[2])
+  // Parse campaign period with useMemo
+  const { startDate, endDate } = useMemo(() => {
+    let start: Date | null = null
+    let end: Date | null = null
+    
+    if (campaign.period) {
+      try {
+        const periodMatch = campaign.period.match(/\[([^,]+),([^)]+)\)/)
+        if (periodMatch) {
+          start = new Date(periodMatch[1])
+          end = new Date(periodMatch[2])
+        }
+      } catch {
+        // Ignore parsing errors
       }
-    } catch {
-      // Ignore parsing errors
     }
-  }
+    
+    return { startDate: start, endDate: end }
+  }, [campaign.period])
 
-  const handleAcceptTerms = () => {
+  const handleAcceptTerms = useCallback(() => {
     localStorage.setItem(`campaign_${campaign.id}_terms_accepted`, 'true')
     setHasAcceptedTerms(true)
-  }
+  }, [campaign.id])
 
-  const handleStampCollected = (stamp: any) => {
+  const handleStampCollected = useCallback((stamp: any) => {
     console.log('Stamp collected:', stamp)
     // Could show a toast notification or animation here
-  }
+  }, [])
 
-  const handleCompletionDetected = (completion: any) => {
+  const handleCompletionDetected = useCallback((completion: any) => {
     console.log('Campaign completed:', completion)
     // Redirect to completion screen or show completion modal
     setActiveTab('rewards')
-  }
+  }, [])
 
-  const soundCheckpoints = campaign.checkpoints.filter(cp => cp.type === 'SOUND')
-  const otherCheckpoints = campaign.checkpoints.filter(cp => cp.type !== 'SOUND')
+  // Memoize checkpoint filtering
+  const { soundCheckpoints, otherCheckpoints } = useMemo(() => {
+    const sound = campaign.checkpoints.filter(cp => cp.type === 'SOUND')
+    const other = campaign.checkpoints.filter(cp => cp.type !== 'SOUND')
+    return { soundCheckpoints: sound, otherCheckpoints: other }
+  }, [campaign.checkpoints])
+
+  // Memoize brand color for performance
+  const primaryColor = useMemo(() => 
+    organization.brand?.colors?.primary || '#3b82f6', 
+    [organization.brand?.colors?.primary]
+  )
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -135,7 +153,7 @@ export function CampaignContent({ campaign, organization, isPreview = false }: C
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {(startDate || endDate) && (
             <BrandedCard brand={organization.brand} className="text-center">
-              <Calendar className="w-6 h-6 mx-auto mb-2" style={{ color: organization.brand?.colors?.primary || '#3b82f6' }} />
+              <Calendar className="w-6 h-6 mx-auto mb-2" style={{ color: primaryColor }} />
               <div className="text-sm font-medium text-gray-900">Campaign Period</div>
               <div className="text-xs text-gray-600">
                 {startDate && format(startDate, 'MMM d')} - {endDate && format(endDate, 'MMM d, yyyy')}
@@ -144,7 +162,7 @@ export function CampaignContent({ campaign, organization, isPreview = false }: C
           )}
 
           <BrandedCard brand={organization.brand} className="text-center">
-            <MapPin className="w-6 h-6 mx-auto mb-2" style={{ color: organization.brand?.colors?.primary || '#3b82f6' }} />
+            <MapPin className="w-6 h-6 mx-auto mb-2" style={{ color: primaryColor }} />
             <div className="text-sm font-medium text-gray-900">Checkpoints</div>
             <div className="text-xs text-gray-600">
               {campaign.checkpoints.length} locations to visit
@@ -152,7 +170,7 @@ export function CampaignContent({ campaign, organization, isPreview = false }: C
           </BrandedCard>
 
           <BrandedCard brand={organization.brand} className="text-center">
-            <Trophy className="w-6 h-6 mx-auto mb-2" style={{ color: organization.brand?.colors?.primary || '#3b82f6' }} />
+            <Trophy className="w-6 h-6 mx-auto mb-2" style={{ color: primaryColor }} />
             <div className="text-sm font-medium text-gray-900">Rewards</div>
             <div className="text-xs text-gray-600">
               Collect stamps to win prizes
@@ -219,154 +237,37 @@ export function CampaignContent({ campaign, organization, isPreview = false }: C
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
-            <BrandedCard brand={organization.brand}>
-              <h2 className="text-xl font-bold text-gray-900 mb-4">About This Campaign</h2>
-              {campaign.rules_markdown ? (
-                <div className="prose prose-sm max-w-none">
-                  {/* In a real app, you'd use a markdown parser like react-markdown */}
-                  <div dangerouslySetInnerHTML={{ __html: campaign.rules_markdown.replace(/\n/g, '<br/>') }} />
-                </div>
-              ) : (
-                <p className="text-gray-600">
-                  Join the {campaign.title} campaign and collect stamps by visiting designated locations. 
-                  Complete the campaign to win exciting rewards!
-                </p>
-              )}
-            </BrandedCard>
-
-            <BrandedCard brand={organization.brand}>
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">How to Participate</h3>
-              <div className="space-y-3">
-                <div className="flex items-start">
-                  <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mr-3 mt-0.5">
-                    <span className="text-xs font-bold text-blue-600">1</span>
-                  </div>
-                  <div>
-                    <div className="font-medium">Enable Sound Detection</div>
-                    <div className="text-sm text-gray-600">Allow microphone access to automatically detect sounds at checkpoints</div>
-                  </div>
-                </div>
-                <div className="flex items-start">
-                  <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mr-3 mt-0.5">
-                    <span className="text-xs font-bold text-blue-600">2</span>
-                  </div>
-                  <div>
-                    <div className="font-medium">Visit Checkpoints</div>
-                    <div className="text-sm text-gray-600">Go to the designated locations and listen for the unique sounds</div>
-                  </div>
-                </div>
-                <div className="flex items-start">
-                  <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mr-3 mt-0.5">
-                    <span className="text-xs font-bold text-blue-600">3</span>
-                  </div>
-                  <div>
-                    <div className="font-medium">Collect Stamps</div>
-                    <div className="text-sm text-gray-600">Stamps are automatically collected when sounds are detected</div>
-                  </div>
-                </div>
-                <div className="flex items-start">
-                  <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mr-3 mt-0.5">
-                    <span className="text-xs font-bold text-blue-600">4</span>
-                  </div>
-                  <div>
-                    <div className="font-medium">Win Rewards</div>
-                    <div className="text-sm text-gray-600">Complete the campaign requirements to claim your rewards</div>
-                  </div>
-                </div>
-              </div>
-            </BrandedCard>
+            <CampaignOverview campaign={campaign} brand={organization.brand} />
           </TabsContent>
 
           <TabsContent value="collect">
-            {isPreview ? (
-              <BrandedCard brand={organization.brand}>
-                <div className="text-center py-8">
-                  <div className="text-4xl mb-4">🎯</div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Stamp Collection Preview</h3>
-                  <p className="text-gray-600 mb-4">
-                    In the live campaign, users would interact with the stamp collection interface here.
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Features include sound recognition, progress tracking, and automatic completion detection.
-                  </p>
-                </div>
-              </BrandedCard>
-            ) : (
-              <StampCollection
-                campaign={campaign}
-                organization={organization}
-                anonId={anonymousId}
-                onStampCollected={handleStampCollected}
-                onCompletionDetected={handleCompletionDetected}
-              />
-            )}
+            <CampaignCollectionTab
+              isPreview={isPreview}
+              campaign={campaign}
+              organization={organization}
+              anonymousId={anonymousId}
+              onStampCollected={handleStampCollected}
+              onCompletionDetected={handleCompletionDetected}
+            />
           </TabsContent>
 
           <TabsContent value="checkpoints" className="space-y-4">
-            {soundCheckpoints.length > 0 && (
-              <BrandedCard brand={organization.brand}>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Sound Checkpoints</h3>
-                <div className="space-y-3">
-                  {soundCheckpoints.map((checkpoint) => (
-                    <div key={checkpoint.id} className="flex items-start p-3 border rounded-lg">
-                      <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
-                        <MapPin className="w-6 h-6 text-blue-600" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900">{checkpoint.title}</div>
-                        {checkpoint.description && (
-                          <div className="text-sm text-gray-600 mt-1">{checkpoint.description}</div>
-                        )}
-                        {checkpoint.category && (
-                          <div className="text-xs text-blue-600 mt-1 capitalize">
-                            {checkpoint.category === 'default' ? 'General' : checkpoint.category}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </BrandedCard>
-            )}
-
-            {otherCheckpoints.length > 0 && (
-              <BrandedCard brand={organization.brand}>
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Other Checkpoints</h3>
-                <div className="space-y-3">
-                  {otherCheckpoints.map((checkpoint) => (
-                    <div key={checkpoint.id} className="flex items-start p-3 border rounded-lg">
-                      <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
-                        <MapPin className="w-6 h-6 text-gray-600" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="font-medium text-gray-900">{checkpoint.title}</div>
-                        {checkpoint.description && (
-                          <div className="text-sm text-gray-600 mt-1">{checkpoint.description}</div>
-                        )}
-                        <div className="text-xs text-gray-500 mt-1">
-                          Type: {checkpoint.type}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </BrandedCard>
-            )}
+            <CheckpointList
+              checkpoints={soundCheckpoints}
+              title="Sound Checkpoints"
+              brand={organization.brand}
+              variant="sound"
+            />
+            <CheckpointList
+              checkpoints={otherCheckpoints}
+              title="Other Checkpoints"
+              brand={organization.brand}
+              variant="other"
+            />
           </TabsContent>
 
           <TabsContent value="rewards">
-            <BrandedCard brand={organization.brand}>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Campaign Rewards</h3>
-              <div className="text-center py-6">
-                <Trophy className="w-12 h-12 mx-auto mb-3 text-yellow-500" />
-                <p className="text-gray-600">
-                  Complete the campaign to unlock your rewards!
-                </p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Reward details will be revealed upon completion.
-                </p>
-              </div>
-            </BrandedCard>
+            <CampaignRewards brand={organization.brand} />
           </TabsContent>
         </Tabs>
       )}

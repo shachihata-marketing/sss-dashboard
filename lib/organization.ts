@@ -1,4 +1,3 @@
-import { headers } from 'next/headers'
 import { Organization } from '@/lib/types'
 
 export interface OrganizationContext {
@@ -10,12 +9,11 @@ export interface OrganizationContext {
 }
 
 /**
- * Get organization context from middleware headers (server-side)
+ * Get organization context from request headers (for server components)
+ * This function should be called from Server Components that have access to headers
  */
-export function getOrganizationContext(): OrganizationContext | null {
+export function getOrganizationContextFromHeaders(headersList: Headers): OrganizationContext | null {
   try {
-    const headersList = headers()
-    
     const id = headersList.get('x-organization-id')
     const subdomain = headersList.get('x-organization-subdomain')
     const name = headersList.get('x-organization-name')
@@ -45,11 +43,10 @@ export function getOrganizationContext(): OrganizationContext | null {
 /**
  * Create organization-scoped Supabase client with RLS context
  */
-export function createOrgScopedSupabaseClient() {
+export function createOrgScopedSupabaseClient(orgContext?: OrganizationContext | null) {
   const { createSupabaseAdminClient } = require('@/lib/supabase')
   const supabase = createSupabaseAdminClient()
   
-  const orgContext = getOrganizationContext()
   if (orgContext) {
     // Set organization ID for RLS policies
     supabase.auth.setAuth = async () => {

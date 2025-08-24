@@ -346,7 +346,7 @@ export async function getPreviewTokens(organizationId: string, type?: PreviewTyp
 // Preview URL validation schema
 export const PreviewUrlSchema = z.object({
   token: z.string().min(1),
-  redirect?: z.string().optional()
+  redirect: z.string().optional()
 })
 
 // Background job to clean expired tokens
