@@ -1,0 +1,5 @@
+# Git attributes for branch protection
+# This file helps maintain repository integrity
+
+# Prevent accidental pushes to protected branches
+# Use pre-push hooks or branch protection rules
